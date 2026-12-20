@@ -120,7 +120,11 @@ addEventListener("keyup", e => Input.release(Input.forKey(e.key)));
 addEventListener("blur", () => { Input.down.clear(); Input.padWas.clear(); });
 
 // ---------------------------------------------------------------- the on-screen pad
-if (matchMedia("(pointer: coarse)").matches) document.getElementById("touch").hidden = false;
+// In Pi kiosk mode, keep the touch pad visible even if a mouse is also
+// connected and the browser reports a fine primary pointer.
+const touchPad = document.getElementById("touch");
+const isPiKiosk = new URLSearchParams(location.search).get("pi") === "1";
+if (matchMedia("(pointer: coarse)").matches || isPiKiosk) touchPad.hidden = false;
 document.querySelectorAll("[data-key]").forEach(el => {
   el.addEventListener("pointerdown", e => { e.preventDefault(); Input.press(el.dataset.key); el.setPointerCapture?.(e.pointerId); });
   const up = () => Input.release(el.dataset.key);

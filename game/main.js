@@ -556,7 +556,11 @@ MON_IMG.onload = () => loadSpriteFiles(files => {
   for (const id in files) if (files[id].front && files[id].back) MON_ART[id] = { front: files[id].front, back: files[id].back };
   buildBattleBgs(); buildAllChars(Game.player.look);
   Game.fade = 1;
+  window.__GAME_READY__ = true;
   requestAnimationFrame(frame);
   titleScene();
 });
+MON_IMG.onerror = () => {
+  if (window.__showGameError) window.__showGameError("The built-in game artwork could not be decoded by the browser.");
+};
 MON_IMG.src = MON_SRC;
