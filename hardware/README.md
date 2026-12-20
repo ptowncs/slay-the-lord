@@ -1,5 +1,8 @@
 # "PI GAME" Handheld Retro Console — Complete Hardware & CAD Design Specification
 
+<img src="./HardwareEnclosure.jpeg" alt="Hardware Enclosure for the Pi game" width="400">
+
+
 ## 1. Project Overview & Target Hardware
 A custom 3D-printed landscape handheld gaming enclosure ("PI GAME") designed for compact FDM print beds by splitting both the front and back shells along the vertical centerline (`X = 0`).
 
