@@ -22,6 +22,7 @@ CHROMIUM_FLAGS = [
     "--autoplay-policy=no-user-gesture-required",
     "--disable-dev-shm-usage",
     "--touch-events=enabled",
+    "--password-store=basic",
 ]
 
 
