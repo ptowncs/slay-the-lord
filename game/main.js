@@ -183,8 +183,18 @@ function drawTitle(ctx, t, menu, cur, bare) {
 async function titleScene() {
   Game.scene = "title"; World.map = null;
   Game.drawOverride = (ctx, t) => drawTitle(ctx, t, null);
-  await fadeIn(30);
-  while (!Game.keys.has("a") && !Game.keys.has("start")) await nextFrame();
+  // Listen for START/A during the fade as well. Otherwise Input.take() can
+  // consume a quick button press on a fade frame before this scene checks it,
+  // making the player think the first press did not register.
+  let startPressed = false;
+  for (let i = 29; i >= 0; i--) {
+    Game.fade = i / 30;
+    await nextFrame();
+    if (Game.keys.has("a") || Game.keys.has("start")) startPressed = true;
+  }
+  while (!startPressed && !Game.keys.has("a") && !Game.keys.has("start")) {
+    await nextFrame();
+  }
   Sound.init(); Sound.play("title"); Sound.fx("select");
   Sound.preload(["intro1", "intro2", "intro3", "intro4", "intro5", "intro6", "intro7", "intro8"]);
   const slots = Game.slots();

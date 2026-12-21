@@ -15,6 +15,12 @@ const DEFAULT_PADS = {
   a: [0, 2], b: [1, 3], start: [9], select: [8],
 };
 
+// The Pi launcher adds ?pi=1. In kiosk mode, accept the on-screen controls
+// and any attached keyboard, but do not treat arbitrary screen taps or pads
+// as game input.
+const query = new URLSearchParams(location.search);
+const isPiKiosk = query.get("pi") === "1";
+
 const Input = {
   keys: {}, pads: {},                       // button -> [key names] / [pad button indices]
   down: new Set(),                          // buttons held this instant
@@ -71,6 +77,15 @@ const Input = {
 
   // A pad reports levels, not events, so its edges are worked out here, once a step.
   poll() {
+    if (isPiKiosk) {
+      // Clear any previously-held pad buttons before ignoring gamepads.
+      for (const b of BUTTONS) {
+        if (this.pads[b].some(i => this.padWas.has(i))) this.release(b);
+      }
+      this.padWas.clear();
+      this.padName = "";
+      return;
+    }
     const g = this.pad();
     this.padName = g ? g.id : "";
     const now = new Set();
@@ -139,9 +154,7 @@ document.addEventListener("visibilitychange", () => {
 
 // ---------------------------------------------------------------- the on-screen pad
 const touchPad = document.getElementById("touch");
-const query = new URLSearchParams(location.search);
 const touchSetting = query.get("touch");
-const isPiKiosk = query.get("pi") === "1";
 if (touchSetting === "1") {
   touchPad.hidden = false;
 } else if (touchSetting === "0") {
@@ -167,6 +180,9 @@ document.querySelectorAll("[data-key]").forEach(el => {
 // ---------------------------------------------------------------- tapping the screen counts as A
 let tapNext = null;
 cv.addEventListener("pointerdown", e => {
+  // In Pi kiosk mode, only the visible button controls should activate the
+  // game. A tap on the artwork/background must not count as A or select a menu.
+  if (isPiKiosk) return;
   if (e.target !== cv) return;
   const r = cv.getBoundingClientRect();
   tapNext = { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H };
