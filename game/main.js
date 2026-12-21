@@ -5,6 +5,7 @@ ctx.imageSmoothingEnabled = false;
 
 const Game = {
   scene: "title", keys: new Set(), held: new Set(), ticks: 0, fade: 0, muted: false,
+  lastTickError: null, tickErrorCount: 0,
   party: [], vault: [], bag: { kit: 3, rig: 0 }, flags: {}, mapId: "camp", checkpoint: { map: "camp", x: 6, y: 12 },
   banner: null, drawOverride: null, wipe: 0,
   player: { name: "KAI", look: { skin: 0, hair: 0, cloak: 0, armor: 0 } },
@@ -544,13 +545,49 @@ const STEP = 1000 / 60;
 const RENDER_STEP = 1000 / 30;
 let lastT = 0, acc = 0, renderAcc = 0;
 function tick() {
-  const ws = waiters.splice(0);                      // scripts that waited on the previous step wake after this one, so a key press is never seen twice
-  Input.poll();                                      // a pad reports levels, not events, so its edges are found here
-  Game.keys = Input.take(); Game.held = Input.down; Game.tap = tapNext; tapNext = null; Game.ticks++;
-  if (Game.scene === "world" || Game.scene === "battle") Game.playtime += 1 / 60;
-  if (Game.scene === "world" && World.map) World.update();
-  else if (Game.scene === "battle" && Battle.active && Battle.mode !== "script") Battle.update();
-  ws.forEach(r => r());
+  const ws = waiters.splice(0);                      // scripts waiting on this step must always be released
+  try {
+    Input.poll();                                    // a pad reports levels, not events, so its edges are found here
+    Game.keys = Input.take(); Game.held = Input.down; Game.tap = tapNext; tapNext = null; Game.ticks++;
+    if (Game.scene === "world" || Game.scene === "battle") Game.playtime += 1 / 60;
+    if (Game.scene === "world" && World.map) World.update();
+    else if (Game.scene === "battle" && Battle.active && Battle.mode !== "script") Battle.update();
+    Game.lastTickError = null;
+  } catch (err) {
+    Game.lastTickError = String(err && (err.stack || err.message) || err);
+    Game.tickErrorCount++;
+    if (Game.tickErrorCount === 1) console.error("Game tick error; continuing so scripts do not freeze:", err);
+  } finally {
+    // If an update throws, the old code removed these waiters but never woke them.
+    // That permanently suspended say(), choose(), and other scene scripts.
+    ws.forEach(r => r());
+  }
+}
+// Small kiosk diagnostic: visible on the Pi without opening DevTools.
+const SHOW_INPUT_DIAGNOSTICS = new URLSearchParams(location.search).get("pi") === "1" ||
+  new URLSearchParams(location.search).get("debug") === "1";
+function drawInputDiagnostics(c) {
+  if (!SHOW_INPUT_DIAGNOSTICS) return;
+  const input = window.__INPUT_DIAG__ || {};
+  c.save();
+  c.globalAlpha = 0.92;
+  c.fillStyle = "#080810";
+  c.fillRect(2, 2, 150, Game.lastTickError ? 32 : 25);
+  c.strokeStyle = Game.lastTickError ? "#ff6060" : "#8a8060";
+  c.strokeRect(2.5, 2.5, 149, Game.lastTickError ? 31 : 24);
+  c.font = "7px monospace";
+  c.textBaseline = "top";
+  c.fillStyle = "#f0d080";
+  c.fillText(`TICK ${Game.ticks}  ${Game.scene}  W:${waiters.length}`, 6, 5);
+  c.fillStyle = "#c8d8c0";
+  const last = input.button ? `${input.source || "?"}:${input.button}` : "none";
+  c.fillText(`INPUT ${last}`, 6, 14);
+  if (Game.lastTickError) {
+    c.fillStyle = "#ff8080";
+    const message = String(Game.lastTickError).split("\\n")[0].slice(0, 38);
+    c.fillText(`ERR ${message}`, 6, 23);
+  }
+  c.restore();
 }
 function render(t) {
   ctx.imageSmoothingEnabled = false;
@@ -572,6 +609,7 @@ function render(t) {
   if (Game.wipe === -1) { R(ctx, "#f8f8f8", 0, 0, W, H); }
   else if (Game.wipe > 0) { for (let y = 0; y < H; y += 16) { const w = Math.round(W * Game.wipe); R(ctx, "#000", (y / 16) % 2 ? W - w : 0, y, w, 16); } }
   if (Game.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${Game.fade})`; ctx.fillRect(0, 0, W, H); }
+  drawInputDiagnostics(ctx);
   } catch (err) { if (!render.warned) { render.warned = true; console.error(err); } }
 }
 function frame(t) {

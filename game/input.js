@@ -58,7 +58,11 @@ const Input = {
     this.save();
   },
 
-  press(b) { if (!b) return; this.edge.add(b); this.down.add(b); Sound.init(); },
+  press(b, source = "other") {
+    if (!b) return;
+    this.edge.add(b); this.down.add(b); Sound.init();
+    window.__INPUT_DIAG__ = { button: BUTTON_NAME[b] || b, source };
+  },
   release(b) { if (b) this.down.delete(b); },
 
   // what the controls screen shows for a row
@@ -105,7 +109,7 @@ const Input = {
     }
     for (const i of now) if (!this.padWas.has(i)) {
       if (this.capture) { this.capture({ kind: "pad", index: i }); this.capture = null; }
-      else this.press(this.forPad(i));
+      else this.press(this.forPad(i), "pad");
     }
     for (const b of BUTTONS) {
       const held = this.pads[b].some(i => now.has(i));
@@ -128,7 +132,7 @@ addEventListener("keydown", e => {
   const b = Input.forKey(e.key);
   if (!b) return;
   e.preventDefault();
-  if (!e.repeat) Input.press(b); else Input.down.add(b);
+  if (!e.repeat) Input.press(b, "keyboard"); else Input.down.add(b);
 });
 addEventListener("keyup", e => Input.release(Input.forKey(e.key)));
 const activeTouchPointers = new Map();
@@ -168,7 +172,7 @@ document.querySelectorAll("[data-key]").forEach(el => {
     e.preventDefault();
     const button = el.dataset.key;
     activeTouchPointers.set(e.pointerId, button);
-    Input.press(button);
+    Input.press(button, "touch");
     el.setPointerCapture?.(e.pointerId);
   });
   const up = e => releaseTouchPointer(e.pointerId);
@@ -182,7 +186,7 @@ document.querySelectorAll("[data-key]").forEach(el => {
   // game's next tick can consume it even though the pointer is already up.
   el.addEventListener("click", () => {
     const button = el.dataset.key;
-    Input.press(button);
+    Input.press(button, "touch-click");
     Input.release(button);
   });
 });
