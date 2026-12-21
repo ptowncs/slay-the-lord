@@ -802,10 +802,17 @@ function renderMon(id, back) {
   const m = document.createElement("canvas"); m.width = m.height = MS2;
   const x = m.getContext("2d"); x.translate(MS2, 0); x.scale(-1, 1); x.drawImage(c, 0, 0); return m;
 }
+function getMonSpriteIds() {
+  // Keep the full roster available, but do not render every sprite during startup.
+  return [...new Set([...Object.keys(MON_DRAW), ...Object.keys(MON_DRAW2)])];
+}
+function buildMonSprite(id) {
+  if (!MON_DRAW[id] && !MON_DRAW2[id]) return null;
+  return { front: renderMon(id, false), back: renderMon(id, true) };
+}
 function buildMonSprites(target) {
-  // either rig can be a species' only home, so build the union rather than the old list
-  for (const id of new Set([...Object.keys(MON_DRAW), ...Object.keys(MON_DRAW2)]))
-    target[id] = { front: renderMon(id, false), back: renderMon(id, true) };
+  // Retain the eager builder for tools/tests that explicitly need the whole roster.
+  for (const id of getMonSpriteIds()) target[id] = buildMonSprite(id);
   return target;
 }
 

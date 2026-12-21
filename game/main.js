@@ -544,22 +544,79 @@ function frame(t) {
 // ---------------------------------------------------------------- boot
 // hand-finished sprite art overrides the procedural sprites for these species (64x64, feet on the bottom edge)
 const SPRITE_FILES = ["antennelle", "beaconmoth", "bulwarch", "cairnhart", "dreadnought", "echit", "eclipsar", "fenrath", "glimmote", "gloamcrow", "gorehog", "haloclaw", "howlpup", "howlwing", "hummite", "ironclad", "lilyhop", "lotadpole", "lumkit", "monastag", "monolith", "mossfawn", "nightreaver", "nirvanoad", "noxdrone", "noxmech", "nyxvulpa", "ragefang", "ravengrave", "resonyx", "ruinboar", "scrapling", "shadeling", "shroudcrow", "siegeclad", "snarlwolf", "solarchon", "solmane", "sonarix", "sovereign", "stillhorn", "thrumantis", "tuskit", "umbrafox", "voidreaver", "westwarden", "wickwing"];
-function loadSpriteFiles(done) {
-  let left = SPRITE_FILES.length * 2; const out = {};
-  const fin = () => { if (--left === 0) done(out); };
-  for (const id of SPRITE_FILES) for (const side of ["front", "back"]) {
-    const im = new Image(); im.onload = () => { (out[id] = out[id] || {})[side] = im; fin(); }; im.onerror = fin; im.src = `sprites/${id}_${side}.png`;
+const SPRITE_FILE_SET = new Set(SPRITE_FILES);
+const SPRITE_LOADS = new Map();
+
+// Load one hand-finished image only when its sprite is first requested.
+// A procedural sprite stays available immediately as a fallback.
+function loadSpriteSide(id, side, entry, attempt = 1) {
+  const key = `${id}_${side}`;
+  const state = SPRITE_LOADS.get(key);
+  if (state === "loading" || state === "retrying" || state === "loaded" || state === "failed") return;
+
+  SPRITE_LOADS.set(key, "loading");
+  const image = new Image();
+  image.onload = () => {
+    entry[side] = image;
+    SPRITE_LOADS.set(key, "loaded");
+  };
+  image.onerror = () => {
+    if (attempt < 3) {
+      SPRITE_LOADS.set(key, "retrying");
+      setTimeout(() => {
+        SPRITE_LOADS.delete(key);
+        loadSpriteSide(id, side, entry, attempt + 1);
+      }, 300 * attempt);
+    } else {
+      // Keep the procedural fallback; a missing PNG must never break the game.
+      SPRITE_LOADS.set(key, "failed");
+      console.warn(`Sprite image unavailable: sprites/${id}_${side}.png; using procedural artwork.`);
+    }
+  };
+  image.src = `sprites/${id}_${side}.png`;
+}
+
+function createLazyMonsterArt(id) {
+  const fallback = buildMonSprite(id);
+  if (!fallback) return null;
+
+  for (const side of ["front", "back"]) {
+    let current = fallback[side];
+    Object.defineProperty(fallback, side, {
+      enumerable: true,
+      get() {
+        if (SPRITE_FILE_SET.has(id)) loadSpriteSide(id, side, fallback);
+        return current;
+      },
+      set(value) { current = value; }
+    });
+  }
+  return fallback;
+}
+
+function installLazyMonsterArt() {
+  for (const id of getMonSpriteIds()) {
+    let entry = null;
+    Object.defineProperty(MON_ART, id, {
+      configurable: true,
+      enumerable: true,
+      get() {
+        if (!entry) entry = createLazyMonsterArt(id);
+        return entry;
+      },
+      set(value) { entry = value; }
+    });
   }
 }
-MON_IMG.onload = () => loadSpriteFiles(files => {
-  buildMonSprites(MON_ART);
-  for (const id in files) if (files[id].front && files[id].back) MON_ART[id] = { front: files[id].front, back: files[id].back };
+
+MON_IMG.onload = () => {
+  installLazyMonsterArt();
   buildBattleBgs(); buildAllChars(Game.player.look);
   Game.fade = 1;
   window.__GAME_READY__ = true;
   requestAnimationFrame(frame);
   titleScene();
-});
+};
 MON_IMG.onerror = () => {
   if (window.__showGameError) window.__showGameError("The built-in game artwork could not be decoded by the browser.");
 };
