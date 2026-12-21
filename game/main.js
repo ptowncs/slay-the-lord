@@ -102,16 +102,21 @@ async function say(text) {
   for (TB.page = 0; TB.page < TB.pages.length; TB.page++) {
     TB.chars = 0; TB.waiting = true;
     const total = TB.pages[TB.page].join("").length;
-    await nextFrame();
+    let keys = await nextFrame();
     while (true) {
+      if (keys.has("start")) {
+        window.__SAY_LAST_KEY__ = `tick:${Game.ticks} start-skip`;
+        TB.waiting = false;
+        return;
+      }
       if (TB.chars < total) { TB.chars = Math.min(total, TB.chars + (Game.held.has("a") || Game.held.has("b") ? 3.4 : [0.9, 1.4, 2.6][Game.opts.text])); if (Game.ticks % 3 === 0 && !Sound.speaking) Sound.fx("blip"); }
       window.__SAY_DIAG__ = `p${TB.page + 1}/${TB.pages.length} ${Math.floor(TB.chars)}/${total} wait:${TB.waiting ? 1 : 0}`;
-      if (Game.keys.has("a") || Game.keys.has("b")) {
-        window.__SAY_LAST_KEY__ = `tick:${Game.ticks} ${[...Game.keys].join("+")} ${Math.floor(TB.chars)}/${total}`;
+      if (keys.has("a") || keys.has("b")) {
+        window.__SAY_LAST_KEY__ = `tick:${Game.ticks} ${[...keys].join("+")} ${Math.floor(TB.chars)}/${total}`;
         if (TB.chars < total) TB.chars = total;
         else break;
       }
-      await nextFrame();
+      keys = await nextFrame();
     }
     TB.waiting = false;
   }
@@ -120,15 +125,15 @@ async function say(text) {
 async function choose(opts, extra = {}) {
   window.__SCENE_STEP_DIAG__ = "choose-enter";
   TB.options = opts; TB.ocur = 0; TB.preview = extra.preview || null;
-  await nextFrame();
+  let keys = await nextFrame();
   while (true) {
-    window.__SCENE_STEP_DIAG__ = "choose-wait " + [...Game.keys].join("+");
-    TB.ocur = listMove(TB.ocur, Game.keys, opts.length);
-    if (Game.keys.has("a")) {
+    window.__SCENE_STEP_DIAG__ = "choose-wait " + [...keys].join("+");
+    TB.ocur = listMove(TB.ocur, keys, opts.length);
+    if (keys.has("a")) {
       window.__SCENE_STEP_DIAG__ = "choose-A-pressed";
       Sound.fx("select"); break;
     }
-    await nextFrame();
+    keys = await nextFrame();
   }
   const i = TB.ocur;
   window.__SCENE_STEP_DIAG__ = "choose-return-" + i;
@@ -583,7 +588,7 @@ function tick() {
   } finally {
     // If an update throws, the old code removed these waiters but never woke them.
     // That permanently suspended say(), choose(), and other scene scripts.
-    ws.forEach(r => r());
+    ws.forEach(r => r(new Set(Game.keys)));
   }
 }
 // Small kiosk diagnostic: visible on the Pi without opening DevTools.
