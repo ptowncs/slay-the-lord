@@ -358,16 +358,28 @@ async function introScene() {
 }
 
 // ---------------------------------------------------------------- character creation
+// The dossier's background is static. Build it once per title instead of
+// repainting 160 individual rows and the floor on every frame.
+const DOSSIER_BG_CACHE = new Map();
 function drawDossierBg(c, t, title = "ENLISTMENT RECORD") {
-  for (let y = 0; y < H; y++) R(c, lerpCol("#141826", "#2a2030", y / H), 0, y, W, 1);
-  // lamp-lit floor and a pool of light under the recruit
-  R(c, "#1c1a24", 0, 128, W, 32);
-  for (let x = 0; x < W; x += 16) R(c, "#242030", x, 128, 1, 32);
+  let bg = DOSSIER_BG_CACHE.get(title);
+  if (!bg) {
+    bg = document.createElement("canvas");
+    bg.width = W; bg.height = H;
+    const b = bg.getContext("2d");
+    for (let y = 0; y < H; y++) R(b, lerpCol("#141826", "#2a2030", y / H), 0, y, W, 1);
+    // lamp-lit floor beneath the recruit
+    R(b, "#1c1a24", 0, 128, W, 32);
+    for (let x = 0; x < W; x += 16) R(b, "#242030", x, 128, 1, 32);
+    if (title) bigText(b, title, 120, 4, 1, "#f0d080", "#401010");
+    DOSSIER_BG_CACHE.set(title, bg);
+  }
+  c.drawImage(bg, 0, 0);
+  // Keep the recruit's animated pool of light.
   const g = c.createRadialGradient(64, 112, 4, 64, 112, 70);
   const f = 0.92 + Math.sin(t / 180) * 0.04;
   g.addColorStop(0, `rgba(255,200,120,${0.38 * f})`); g.addColorStop(1, "rgba(255,200,120,0)");
   c.fillStyle = g; c.fillRect(0, 30, 140, 130);
-  if (title) bigText(c, title, 120, 4, 1, "#f0d080", "#401010");
 }
 async function nameEntry(start) {
   const rows = ["ABCDEFGHI", "JKLMNOPQR", "STUVWXYZ-"], extras = ["DEL", "OK"];
