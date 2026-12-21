@@ -484,9 +484,10 @@ async function customizeScene(intro = "VOSS: Before you ship out, the clerk need
   }
   TB.close();
   window.__SCENE_STEP_DIAG__ = "custom-menu-enter";
+  let menuKeys = await nextFrame();
   while (true) {
     spin++;
-    const k = Game.keys;
+    const k = menuKeys;
     window.__SCENE_STEP_DIAG__ = "custom-menu cur=" + cur + " keys=" + [...k].join("+");
     if (k.has("up")) { cur = (cur + last) % (last + 1); Sound.fx("blip"); }
     if (k.has("down")) { cur = (cur + 1) % (last + 1); Sound.fx("blip"); }
@@ -508,7 +509,7 @@ async function customizeScene(intro = "VOSS: Before you ship out, the clerk need
         if (yes === 0) break;
       } else { cur = last; Sound.fx("blip"); }
     }
-    await nextFrame();
+    menuKeys = await nextFrame();
   }
   Game.player = { name, look };
   buildAllChars(look);
