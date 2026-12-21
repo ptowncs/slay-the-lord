@@ -226,7 +226,11 @@ const Sound = (() => {
     return new Promise(res => {
       let settled = false;
       const done = () => { if (!settled) { settled = true; res(); } };
-      const fallback = setTimeout(done, 1800 + text.length * 65);
+      const fallbackDelay = VOICE
+          ? 1800 + text.length * 65
+          : 700 + text.length * 35;
+
+      const fallback = setTimeout(done, fallbackDelay);      
       if (!VOICE || !ac || muted) return;
       loadVoice(key).then(clip => {
         if (settled) return;
