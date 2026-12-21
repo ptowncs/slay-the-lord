@@ -39,7 +39,7 @@ printf -v LOG_Q '%q' "$LOG_FILE"
 {
     cat "$TMP_FILE"
     printf '\n# BEGIN SLAY_THE_LORD_AUTOSTART\n'
-    printf '(cd %s && /usr/bin/env bash %s --no-buttons >> %s 2>&1) &\n' "$ROOT_Q" "$START_Q" "$LOG_Q"
+    printf '(cd %s && /usr/bin/env bash %s >> %s 2>&1) &\n' "$ROOT_Q" "$START_Q" "$LOG_Q"
     printf '# END SLAY_THE_LORD_AUTOSTART\n'
 } > "$AUTOSTART_FILE"
 rm -f "$TMP_FILE"
@@ -50,4 +50,4 @@ printf 'Project: %s\n' "$ROOT"
 printf 'Autostart: %s\n' "$AUTOSTART_FILE"
 printf 'Log: %s\n' "$LOG_FILE"
 printf 'This takes effect at the next graphical desktop login/reboot.\n'
-printf 'GPIO controls are intentionally disabled in this known-working startup ( --no-buttons ).\n'
+printf 'Touch and physical-button settings are read from hardware/pi-settings.json.\n'

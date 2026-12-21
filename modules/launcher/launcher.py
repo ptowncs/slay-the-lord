@@ -2,6 +2,7 @@
 """Start the Slay the Lord game console on a Raspberry Pi."""
 
 import argparse
+import json
 import re
 import socket
 import subprocess
@@ -17,6 +18,36 @@ BUTTONS = MODULES / "buttons" / "button.py"
 AUDIO = MODULES / "audio" / "audio.py"
 DISPLAY = MODULES / "display" / "display.py"
 processes = {}
+
+SETTINGS_FILE = ROOT / "hardware" / "pi-settings.json"
+DEFAULT_PI_SETTINGS = {
+    "touch_controls": True,
+    "physical_buttons": False,
+}
+
+
+def load_pi_settings():
+    """Load the tracked handheld settings, falling back safely to defaults."""
+    try:
+        with SETTINGS_FILE.open(encoding="utf-8") as settings_file:
+            loaded = json.load(settings_file)
+        if not isinstance(loaded, dict):
+            raise ValueError("Pi settings must contain a JSON object.")
+        return {
+            "touch_controls": (
+                loaded.get("touch_controls")
+                if isinstance(loaded.get("touch_controls"), bool)
+                else DEFAULT_PI_SETTINGS["touch_controls"]
+            ),
+            "physical_buttons": (
+                loaded.get("physical_buttons")
+                if isinstance(loaded.get("physical_buttons"), bool)
+                else DEFAULT_PI_SETTINGS["physical_buttons"]
+            ),
+        }
+    except (OSError, json.JSONDecodeError, ValueError):
+        print("Could not read hardware/pi-settings.json; using default Pi settings.", flush=True)
+        return DEFAULT_PI_SETTINGS.copy()
 
 
 def start_process(name, command, cwd=None):
@@ -119,8 +150,10 @@ def main():
         print(f"Project folder: {ROOT}", flush=True)
         validate_project()
 
+        settings = load_pi_settings()
         port = find_free_port()
-        game_url = f"http://127.0.0.1:{port}/?pi=1"
+        touch_value = "1" if settings["touch_controls"] else "0"
+        game_url = f"http://127.0.0.1:{port}/?pi=1&touch={touch_value}"
         start_process(
             "server",
             [sys.executable, "-m", "http.server", str(port), "--bind", "127.0.0.1"],
@@ -143,13 +176,17 @@ def main():
                 "Make sure this script was started from the Raspberry Pi desktop."
             )
 
-        # The GPIO controller creates a Linux uinput virtual keyboard. The
-        # compositor receives its events on both Wayland and X11, so DISPLAY
-        # does not need to be set for physical buttons to work.
-        if not args.no_buttons:
+        # The GPIO controller creates a Linux uinput virtual keyboard.
+        # --no-buttons remains available as an emergency/manual override.
+        if settings["physical_buttons"] and not args.no_buttons:
             start_process("buttons", [sys.executable, str(BUTTONS)])
 
-        print("\nGAME IS OPEN. The on-screen controls should be visible.", flush=True)
+        print(
+            "\nGAME IS OPEN. "
+            f"Touch controls: {'on' if settings['touch_controls'] else 'off'}. "
+            f"Physical buttons: {'on' if settings['physical_buttons'] and not args.no_buttons else 'off'}.",
+            flush=True,
+        )
         print(f"Local URL: {game_url}", flush=True)
         print("Keep this terminal open while playing. Press Ctrl+C to exit.", flush=True)
 

@@ -116,23 +116,58 @@ addEventListener("keydown", e => {
   if (!e.repeat) Input.press(b); else Input.down.add(b);
 });
 addEventListener("keyup", e => Input.release(Input.forKey(e.key)));
-addEventListener("blur", () => { Input.down.clear(); Input.padWas.clear(); });
+const activeTouchPointers = new Map();
+
+function releaseTouchPointer(pointerId) {
+  const button = activeTouchPointers.get(pointerId);
+  if (!button) return;
+  activeTouchPointers.delete(pointerId);
+  if (![...activeTouchPointers.values()].includes(button)) Input.release(button);
+}
+
+function clearTransientInput() {
+  Input.down.clear();
+  Input.edge.clear();
+  Input.padWas.clear();
+  activeTouchPointers.clear();
+}
+
+addEventListener("blur", clearTransientInput);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) clearTransientInput();
+});
 
 // ---------------------------------------------------------------- the on-screen pad
-// In Pi kiosk mode, keep the touch pad visible even if a mouse is also
-// connected and the browser reports a fine primary pointer.
 const touchPad = document.getElementById("touch");
-const isPiKiosk = new URLSearchParams(location.search).get("pi") === "1";
-if (matchMedia("(pointer: coarse)").matches || isPiKiosk) touchPad.hidden = false;
+const query = new URLSearchParams(location.search);
+const touchSetting = query.get("touch");
+const isPiKiosk = query.get("pi") === "1";
+if (touchSetting === "1") {
+  touchPad.hidden = false;
+} else if (touchSetting === "0") {
+  touchPad.hidden = true;
+} else if (matchMedia("(pointer: coarse)").matches || isPiKiosk) {
+  touchPad.hidden = false;
+}
+
 document.querySelectorAll("[data-key]").forEach(el => {
-  el.addEventListener("pointerdown", e => { e.preventDefault(); Input.press(el.dataset.key); el.setPointerCapture?.(e.pointerId); });
-  const up = () => Input.release(el.dataset.key);
-  el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+  el.addEventListener("pointerdown", e => {
+    e.preventDefault();
+    const button = el.dataset.key;
+    activeTouchPointers.set(e.pointerId, button);
+    Input.press(button);
+    el.setPointerCapture?.(e.pointerId);
+  });
+  const up = e => releaseTouchPointer(e.pointerId);
+  el.addEventListener("pointerup", up);
+  el.addEventListener("pointercancel", up);
+  el.addEventListener("lostpointercapture", up);
 });
 
 // ---------------------------------------------------------------- tapping the screen counts as A
 let tapNext = null;
 cv.addEventListener("pointerdown", e => {
+  if (e.target !== cv) return;
   const r = cv.getBoundingClientRect();
   tapNext = { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H };
   Input.press("a");
