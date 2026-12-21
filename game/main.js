@@ -163,13 +163,30 @@ async function startBattle(cfg) {
 }
 
 // ---------------------------------------------------------------- title screen
+// Cache the small offscreen canvases used for large headings and title text.
+const BIG_TEXT_CACHE = new Map();
 function bigText(ctx, s, cx, y, scale, ink, shadow) {
-  const w = textWidth(s) + 2, tmp = mk(w, 12, x => drawText(x, s, 0, 0, ink, shadow));
+  const key = `${s}\\n${ink}\\n${shadow || ""}`;
+  let tmp = BIG_TEXT_CACHE.get(key);
+  if (!tmp) {
+    const w = textWidth(s) + 2;
+    tmp = mk(w, 12, x => drawText(x, s, 0, 0, ink, shadow));
+    BIG_TEXT_CACHE.set(key, tmp);
+  }
+  const w = tmp.width;
   ctx.drawImage(tmp, Math.round(cx - (w * scale) / 2), y, w * scale, 12 * scale);
 }
 const EMBERS = Array.from({ length: 40 }, (_, i) => ({ x: (i * 61) % W, y: (i * 37) % H, s: 0.2 + (i % 5) * 0.1 }));
+// The title gradient never changes; build it once instead of painting 160 rows per frame.
+const TITLE_GRADIENT = (() => {
+  const bg = document.createElement("canvas");
+  bg.width = W; bg.height = H;
+  const b = bg.getContext("2d");
+  for (let y = 0; y < H; y++) R(b, lerpCol("#08040a", "#3a0c10", y / H), 0, y, W, 1);
+  return bg;
+})();
 function drawTitle(ctx, t, menu, cur, bare) {
-  for (let y = 0; y < H; y++) R(ctx, lerpCol("#08040a", "#3a0c10", y / H), 0, y, W, 1);
+  ctx.drawImage(TITLE_GRADIENT, 0, 0);
   hills(ctx, 128, "#1a0608", 0.03, t / 1000, 12); hills(ctx, 142, "#0c0304", 0.05, t / 1000, 8);
   R(ctx, "#140508", 108, 70, 24, 70); R(ctx, "#140508", 116, 52, 8, 20); R(ctx, "#140508", 98, 92, 10, 48); R(ctx, "#140508", 132, 88, 12, 52);
   R(ctx, "#e03030", 119, 82, 2, 2);

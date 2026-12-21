@@ -452,8 +452,7 @@ const Battle = {
 
 // Squad screen (used in battle and from the start menu)
 function drawSquad(ctx, sel, prompt) {
-  R(ctx, "#121016", 0, 0, W, H);
-  for (let y = 0; y < H; y += 8) R(ctx, "#16131b", 0, y, W, 4);
+  ctx.drawImage(SQUAD_SUMMARY_BG, 0, 0);
   const pitch = squadPitch(), rh = pitch - 2, ic = pitch > 24 ? 32 : 24, y2 = pitch > 24 ? 16 : 12;
   for (let i = 0; i < Math.max(Game.cap(), Game.party.length); i++) {
     const m = Game.party[i], x = 4, y = 4 + i * pitch, on = i === sel;
@@ -541,6 +540,11 @@ function drawStatPanel(ctx, p) {
 }
 
 const squadPitch = () => Math.max(Game.cap(), Game.party.length) > 4 ? 24 : 30;
+// Shared static backdrop for the squad and summary screens.
+const SQUAD_SUMMARY_BG = mk(W, H, ctx => {
+  R(ctx, "#121016", 0, 0, W, H);
+  for (let y = 0; y < H; y += 8) R(ctx, "#16131b", 0, y, W, 4);
+});
 
 // ---------------------------------------------------------------- summary: one mon's status, and its whole evolution line
 function monLine(id) {
@@ -551,8 +555,7 @@ function monLine(id) {
   return line;
 }
 function drawSummary(ctx, m, page) {
-  R(ctx, "#121016", 0, 0, W, H);
-  for (let y = 0; y < H; y += 8) R(ctx, "#16131b", 0, y, W, 4);
+  ctx.drawImage(SQUAD_SUMMARY_BG, 0, 0);
   const sp = SPECIES[m.id], types = sp.types;
   frameBox(ctx, 0, 0, W, 18);
   drawText(ctx, monName(m).toUpperCase(), 8, 5, "#fcd888", INK_SH); drawText(ctx, "Lv" + m.level, 100, 5, INK, INK_SH);

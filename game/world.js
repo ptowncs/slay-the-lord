@@ -1,5 +1,20 @@
 // Maps, NPCs, soldiers, events and the overworld.
 const ACTOR_LAYER = document.createElement("canvas"); ACTOR_LAYER.width = 240; ACTOR_LAYER.height = 160;
+const WORLD_LIGHT_TEXTURES = new Map();
+function worldLightTexture(radius, color) {
+  const extent = Math.max(1, Math.ceil(radius * 1.2));
+  const glowRadius = radius * 1.1, key = Math.round(radius) + "|" + color.join(",");
+  let c = WORLD_LIGHT_TEXTURES.get(key);
+  if (!c) {
+    c = document.createElement("canvas"); c.width = c.height = extent * 2;
+    const x = c.getContext("2d"), g = x.createRadialGradient(extent, extent, 0, extent, extent, glowRadius);
+    g.addColorStop(0, `rgba(${color[0]},${color[1]},${color[2]},0.5)`);
+    g.addColorStop(1, `rgba(${color[0]},${color[1]},${color[2]},0)`);
+    x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
+    WORLD_LIGHT_TEXTURES.set(key, c);
+  }
+  return c;
+}
 const OCC = (() => { const c = document.createElement("canvas"); c.width = c.height = 48; return { c, ctx: c.getContext("2d", { willReadFrequently: true }) }; })();
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const OPP = { up: "down", down: "up", left: "right", right: "left" };
@@ -594,10 +609,11 @@ const World = {
     if (tint) { A.fillStyle = tint; A.fillRect(0, 0, W, H); }
     for (const L of tint ? this.map.lights || [] : []) {
       const lx = L.x - cx, ly = L.y - cy; if (lx < -60 || ly < -60 || lx > W + 60 || ly > H + 60) continue;
-      const fl = L.r > 40 ? 0.9 + 0.1 * Math.sin(t / 110 + lx) : 1, [r, g, b] = L.col || [255, 160, 70];
-      const gr = A.createRadialGradient(lx, ly - 8, 0, lx, ly - 8, L.r * 1.1 * fl);
-      gr.addColorStop(0, `rgba(${r},${g},${b},${0.5 * L.a})`); gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
-      A.fillStyle = gr; A.fillRect(lx - L.r * 1.2, ly - L.r * 1.2 - 8, L.r * 2.4, L.r * 2.4);
+      const fl = L.r > 40 ? 0.9 + 0.1 * Math.sin(t / 110 + lx) : 1, color = L.col || [255, 160, 70];
+      const tex = worldLightTexture(L.r, color), size = tex.width;
+      A.globalAlpha = L.a * fl;
+      A.drawImage(tex, lx - size / 2, ly - 8 - size / 2);
+      A.globalAlpha = 1;
     }
     A.globalCompositeOperation = "source-over";
     ctx.drawImage(ACTOR_LAYER, 0, 0);

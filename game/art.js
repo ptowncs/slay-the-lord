@@ -471,16 +471,31 @@ function platform(ctx, cx, cy, rx, ry, col, dark) {
   for (let y = -ry; y <= ry; y++) { const hw = Math.round(rx * Math.sqrt(1 - (y / ry) ** 2)); R(ctx, "#40483a", cx - hw - 1, cy + y, 1, 1); R(ctx, "#40483a", cx + hw, cy + y, 1, 1); }
 }
 
+// Cache the vertical colour ramps used by the intro scenes. Their colours never change;
+// only the foreground silhouettes, hills, embers and other story animation move.
+const INTRO_GRADIENTS = new Map();
+function introGradient(top, bottom) {
+  const key = top + "|" + bottom;
+  let c = INTRO_GRADIENTS.get(key);
+  if (!c) {
+    c = mk(W, H, x => {
+      for (let y = 0; y < H; y++) R(x, lerpCol(top, bottom, y / H), 0, y, W, 1);
+    });
+    INTRO_GRADIENTS.set(key, c);
+  }
+  return c;
+}
+
 // ---------------------------------------------------------------- intro cinematic scenes (dark, slow, pixel)
 const INTRO_SCENES = [
   { line: "In the age before war, Ellyendor was a land of wild creatures, and of the people who lived beside them.", draw: (x, t) => {
-      for (let y = 0; y < H; y++) R(x, lerpCol("#203858", "#e8a868", y / H), 0, y, W, 1);
+      x.drawImage(introGradient("#203858", "#e8a868"), 0, 0);
       R(x, "#f8e8a0", 150, 70 - t * 4, 18, 18);
       hills(x, 96, "#2c4a3a", 0.02, t, 22); hills(x, 116, "#1c3428", 0.035, t, 18); hills(x, 136, "#10201a", 0.05, t, 14);
       for (let i = 0; i < 5; i++) { const bx = (30 + i * 47 + t * 6) % (W + 20) - 10; R(x, "#10201a", bx, 30 + (i % 3) * 9, 3, 1); R(x, "#10201a", bx + 1, 29 + (i % 3) * 9, 1, 1); }
     } },
   { line: "Then came the Dominion. An empire of iron and ambition, born in the high citadel of the east.", draw: (x, t) => {
-      for (let y = 0; y < H; y++) R(x, lerpCol("#08060c", "#401820", y / H), 0, y, W, 1);
+      x.drawImage(introGradient("#08060c", "#401820"), 0, 0);
       const cx = 120 - t * 2;
       R(x, "#100a10", cx - 30, 40, 60, 120); R(x, "#100a10", cx - 8, 10, 16, 40); R(x, "#100a10", cx - 46, 70, 16, 90); R(x, "#100a10", cx + 30, 64, 18, 96);
       for (let i = 0; i < 14; i++) R(x, Math.sin(t * 3 + i) > 0 ? "#f0a040" : "#803020", cx - 24 + (i % 5) * 11, 50 + Math.floor(i / 5) * 22, 3, 4);
@@ -495,7 +510,7 @@ const INTRO_SCENES = [
       for (let i = 0; i < 6; i++) R(x, "#e03030", 30 + i * 38, 128, 6, 2);
     } },
   { line: "City after city fell beneath their march. The free kingdoms burned, and the creatures of the wild were hunted, caged, and remade.", draw: (x, t) => {
-      for (let y = 0; y < H; y++) R(x, lerpCol("#180608", "#c04020", y / H), 0, y, W, 1);
+      x.drawImage(introGradient("#180608", "#c04020"), 0, 0);
       const sx = -t * 5;
       for (let i = 0; i < 14; i++) { const bx = ((i * 23 + sx) % 280 + 280) % 280 - 20, bh = 30 + (i * 37) % 50;
         R(x, "#140608", bx, H - bh, 18, bh); for (let w2 = 0; w2 < 3; w2++) R(x, (i + w2) % 3 ? "#f08030" : "#300c08", bx + 4 + w2 * 4, H - bh + 8, 2, 3); }
@@ -511,7 +526,7 @@ const INTRO_SCENES = [
       R(x, `rgba(255,${40 + glow * 40},40,1)`, 110, 50, 6, 2); R(x, `rgba(255,${40 + glow * 40},40,1)`, 124, 50, 6, 2);
     } },
   { line: "Now only the Allied Front remains. Scattered. Outnumbered. Out of time.", draw: (x, t) => {
-      for (let y = 0; y < H; y++) R(x, lerpCol("#04060c", "#182030", y / H), 0, y, W, 1);
+      x.drawImage(introGradient("#04060c", "#182030"), 0, 0);
       for (let i = 0; i < 30; i++) R(x, "#c0c8e0", (i * 67) % W, (i * 29) % 70, 1, 1);
       R(x, "#0a0c10", 0, 120, W, 40);
       const f = Math.floor(t * 6) % 2;
@@ -595,6 +610,21 @@ const MOODS = {
   dusk: { mul: "#7c5468", glow: [255, 170, 90], warm: 0.16 },
 };
 const LIGHT_MASK = document.createElement("canvas"); LIGHT_MASK.width = 240; LIGHT_MASK.height = 160;
+const LIGHT_TEXTURES = new Map();
+function lightTexture(radius, color) {
+  const r = Math.max(1, Math.ceil(radius)), key = r + "|" + color.join(",");
+  let c = LIGHT_TEXTURES.get(key);
+  if (!c) {
+    c = document.createElement("canvas"); c.width = c.height = r * 2;
+    const x = c.getContext("2d"), g = x.createRadialGradient(r, r, 0, r, r, r);
+    g.addColorStop(0, `rgba(${color[0]},${color[1]},${color[2]},1)`);
+    g.addColorStop(0.5, `rgba(${color[0]},${color[1]},${color[2]},0.5)`);
+    g.addColorStop(1, `rgba(${color[0]},${color[1]},${color[2]},0)`);
+    x.fillStyle = g; x.fillRect(0, 0, r * 2, r * 2);
+    LIGHT_TEXTURES.set(key, c);
+  }
+  return c;
+}
 function applyLighting(ctx, mood, lights, t) {
   const M = MOODS[mood]; if (!M) return;
   // 1) build a light mask: ambient colour, with lamps punching warm holes in it
@@ -602,10 +632,10 @@ function applyLighting(ctx, mood, lights, t) {
   m.globalCompositeOperation = "source-over"; m.fillStyle = M.mul; m.fillRect(0, 0, W, H);
   m.globalCompositeOperation = "lighter";
   const glow = (c, L, fl, alpha) => {
-    const [r, gg, b] = L.col || M.glow, rad = L.r * fl;
-    const g = c.createRadialGradient(L.x, L.y, 0, L.x, L.y, rad);
-    g.addColorStop(0, `rgba(${r},${gg},${b},${alpha})`); g.addColorStop(0.5, `rgba(${r},${gg},${b},${alpha * 0.5})`); g.addColorStop(1, `rgba(${r},${gg},${b},0)`);
-    c.fillStyle = g; c.fillRect(L.x - rad, L.y - rad, rad * 2, rad * 2);
+    const color = L.col || M.glow, rad = L.r * fl, tex = lightTexture(L.r, color);
+    c.globalAlpha = alpha;
+    c.drawImage(tex, L.x - rad, L.y - rad, rad * 2, rad * 2);
+    c.globalAlpha = 1;
   };
   const fls = lights.map(L => L.flicker ? 0.9 + 0.1 * Math.sin(t / 90 + L.x * 1.7) : 1);
   lights.forEach((L, i) => glow(m, L, fls[i], Math.min(1, L.a * 1.5) * fls[i]));
