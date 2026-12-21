@@ -1,15 +1,24 @@
 #!/usr/bin/env python3
-"""Read the seven physical GPIO buttons and send matching keys to Chromium.
+"""Read the seven physical GPIO buttons and expose them as a virtual keyboard.
 
-All pin numbers below use BCM numbering. Wire each button between its GPIO
-pin and a Raspberry Pi GND pin. gpiozero's internal pull-up is enabled.
+All pin numbers use BCM numbering. Wire each button between its GPIO pin and
+any Raspberry Pi GND pin. gpiozero's internal pull-up is enabled.
+
+The virtual keyboard is created through Linux uinput, so the desktop compositor
+receives ordinary keyboard events on both Wayland and X11.
 """
 
-import shutil
 import signal
-import subprocess
-import sys
+import threading
+from pathlib import Path
 from signal import pause
+
+try:
+    from evdev import UInput, ecodes
+except ImportError as exc:
+    raise SystemExit(
+        "python3-evdev is not installed. Run modules/launcher/installer.sh first."
+    ) from exc
 
 try:
     from gpiozero import Button
@@ -20,8 +29,7 @@ except ImportError as exc:
 
 # The enclosure has four D-pad buttons plus Enter, Cancel and Menu.
 # Enter maps to A, Cancel maps to B, and Menu maps to Start.
-# Select is not a physical button on this seven-button enclosure.
-# xdotool key names match game/input.js DEFAULT_KEYS.
+# Select remains available to keyboards/gamepads, but is not a physical button.
 BUTTON_MAPPING = {
     17: "w",       # D-pad Up
     22: "s",       # D-pad Down
@@ -33,44 +41,89 @@ BUTTON_MAPPING = {
 }
 DEBOUNCE_TIME = 0.04
 
+KEY_CODES = {
+    "w": ecodes.KEY_W,
+    "s": ecodes.KEY_S,
+    "a": ecodes.KEY_A,
+    "d": ecodes.KEY_D,
+    "z": ecodes.KEY_Z,
+    "x": ecodes.KEY_X,
+    "Return": ecodes.KEY_ENTER,
+}
+
 active_keys = set()
 buttons = []
+virtual_keyboard = None
+key_lock = threading.Lock()
 
 
-def send_key(action, key):
-    try:
-        subprocess.run(
-            ["xdotool", action, key],
-            check=False,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            timeout=2,
-        )
-    except (OSError, subprocess.TimeoutExpired) as error:
-        print(f"Could not send {key}: {error}", flush=True)
+def write_key(key, value):
+    """Send one key-down (1) or key-up (0) event to the virtual keyboard."""
+    virtual_keyboard.write(ecodes.EV_KEY, KEY_CODES[key], value)
+    virtual_keyboard.syn()
 
 
 def press_key(key):
-    if key not in active_keys:
-        active_keys.add(key)
-        send_key("keydown", key)
+    with key_lock:
+        if key not in active_keys and virtual_keyboard is not None:
+            active_keys.add(key)
+            write_key(key, 1)
 
 
 def release_key(key):
-    if key in active_keys:
-        active_keys.discard(key)
-        send_key("keyup", key)
+    with key_lock:
+        if key in active_keys and virtual_keyboard is not None:
+            active_keys.discard(key)
+            write_key(key, 0)
 
 
 def cleanup(signum=None, frame=None):
+    global virtual_keyboard
+
     print("\nStopping GPIO button controller...", flush=True)
-    for key in list(active_keys):
-        release_key(key)
+    # Stop GPIO callbacks before releasing keys and closing the virtual device.
     for button in buttons:
         button.close()
     buttons.clear()
+
+    with key_lock:
+        if virtual_keyboard is not None:
+            for key in list(active_keys):
+                write_key(key, 0)
+            active_keys.clear()
+            virtual_keyboard.close()
+            virtual_keyboard = None
+
     if signum is not None:
         raise SystemExit(0)
+
+
+def initialize_virtual_keyboard():
+    global virtual_keyboard
+
+    if not Path("/dev/uinput").exists():
+        raise SystemExit(
+            "/dev/uinput is unavailable. Run once: sudo bash "
+            "modules/buttons/configure_uinput.sh"
+        )
+
+    capabilities = {ecodes.EV_KEY: sorted(set(KEY_CODES.values()))}
+    try:
+        virtual_keyboard = UInput(
+            capabilities,
+            name="Slay the Lord GPIO Keyboard",
+            vendor=0x1209,
+            product=0x534C,
+            version=1,
+            phys="slay-the-lord/gpio",
+        )
+    except PermissionError as exc:
+        raise SystemExit(
+            "Permission denied opening /dev/uinput. Run once: sudo bash "
+            "modules/buttons/configure_uinput.sh, then reboot or log out and back in."
+        ) from exc
+
+    print("Virtual keyboard ready (Linux uinput; Wayland/X11).", flush=True)
 
 
 def initialize_buttons():
@@ -83,20 +136,12 @@ def initialize_buttons():
 
 
 def main():
-    if not shutil.which("xdotool"):
-        raise SystemExit("xdotool is missing. Run modules/launcher/installer.sh first.")
-
-    if not __import__("os").environ.get("DISPLAY"):
-        raise SystemExit("DISPLAY is not set. Start the game from the Raspberry Pi graphical desktop.")
-
-    if __import__("os").environ.get("XDG_SESSION_TYPE") == "wayland":
-        print("WARNING: Wayland session detected; xdotool key injection may not work. X11 is recommended.", flush=True)
-
     print("====================================", flush=True)
     print(" RASPBERRY PI GPIO BUTTON CONTROLLER", flush=True)
     print("====================================", flush=True)
+    initialize_virtual_keyboard()
     initialize_buttons()
-    print("All seven GPIO inputs are initialized. Press Ctrl+C in the launcher terminal to stop.", flush=True)
+    print("All seven GPIO inputs are initialized.", flush=True)
     pause()
 
 

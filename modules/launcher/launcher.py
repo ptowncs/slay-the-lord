@@ -143,18 +143,11 @@ def main():
                 "Make sure this script was started from the Raspberry Pi desktop."
             )
 
-        # xdotool works with X11/XWayland, not a Wayland-only session. On a
-        # Wayland-only desktop, the on-screen touch controls remain available.
-        import os
-        has_x11 = bool(os.environ.get("DISPLAY"))
-        if not args.no_buttons and has_x11:
+        # The GPIO controller creates a Linux uinput virtual keyboard. The
+        # compositor receives its events on both Wayland and X11, so DISPLAY
+        # does not need to be set for physical buttons to work.
+        if not args.no_buttons:
             start_process("buttons", [sys.executable, str(BUTTONS)])
-        elif not args.no_buttons:
-            print(
-                "Wayland-only session: skipping xdotool GPIO keyboard injection. "
-                "Use the on-screen touch controls (or switch to X11 for GPIO buttons).",
-                flush=True,
-            )
 
         print("\nGAME IS OPEN. The on-screen controls should be visible.", flush=True)
         print(f"Local URL: {game_url}", flush=True)

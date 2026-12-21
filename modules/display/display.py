@@ -47,8 +47,8 @@ def detect_display_backend():
     print(f"WAYLAND_DISPLAY: {wayland or '(not set)'}", flush=True)
     print(f"Desktop session: {session}", flush=True)
 
-    # XWayland is useful on mixed sessions because xdotool can also send the
-    # optional physical-button key events to an X11 Chromium window.
+    # Prefer XWayland when available for compatibility; GPIO input is handled
+    # separately through Linux uinput and works with either desktop backend.
     if display:
         return "x11"
     if wayland and os.environ.get("XDG_RUNTIME_DIR"):
