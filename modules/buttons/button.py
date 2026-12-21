@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read eight momentary GPIO buttons and send matching keys to Chromium.
+"""Read the seven physical GPIO buttons and send matching keys to Chromium.
 
 All pin numbers below use BCM numbering. Wire each button between its GPIO
 pin and a Raspberry Pi GND pin. gpiozero's internal pull-up is enabled.
@@ -18,18 +18,18 @@ except ImportError as exc:
         "gpiozero is not installed. Run modules/launcher/installer.sh first."
     ) from exc
 
-# Directions retain the four pin assignments from the original project.
-# The remaining four pins provide the game's A, B, Start and Select buttons.
+# The enclosure has four D-pad buttons plus Enter, Cancel and Menu.
+# Enter maps to A, Cancel maps to B, and Menu maps to Start.
+# Select is not a physical button on this seven-button enclosure.
 # xdotool key names match game/input.js DEFAULT_KEYS.
 BUTTON_MAPPING = {
-    17: "w",       # Up
-    27: "a",       # Left
-    22: "s",       # Down
-    23: "d",       # Right
-    5: "z",        # A
-    6: "x",        # B
-    13: "Return",  # Start
-    26: "Tab",     # Select
+    17: "w",       # D-pad Up
+    22: "s",       # D-pad Down
+    27: "a",       # D-pad Left
+    23: "d",       # D-pad Right
+    5: "z",        # Enter -> A (confirm/interact)
+    6: "x",        # Cancel -> B (back/cancel)
+    13: "Return",  # Menu -> Start (open game menu)
 }
 DEBOUNCE_TIME = 0.04
 
@@ -96,7 +96,7 @@ def main():
     print(" RASPBERRY PI GPIO BUTTON CONTROLLER", flush=True)
     print("====================================", flush=True)
     initialize_buttons()
-    print("All eight GPIO inputs are initialized. Press Ctrl+C in the launcher terminal to stop.", flush=True)
+    print("All seven GPIO inputs are initialized. Press Ctrl+C in the launcher terminal to stop.", flush=True)
     pause()
 
 
