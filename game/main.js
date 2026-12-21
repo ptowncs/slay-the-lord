@@ -512,7 +512,8 @@ async function endingScene() {
 // The game always advances 60 steps per second, whatever the screen's refresh rate, and draws once per step:
 // identical speed on 60 Hz, 120 Hz and on slow hardware that drops frames.
 const STEP = 1000 / 60;
-let lastT = 0, acc = 0;
+const RENDER_STEP = 1000 / 30;
+let lastT = 0, acc = 0, renderAcc = 0;
 function tick() {
   const ws = waiters.splice(0);                      // scripts that waited on the previous step wake after this one, so a key press is never seen twice
   Input.poll();                                      // a pad reports levels, not events, so its edges are found here
@@ -551,7 +552,12 @@ function frame(t) {
   acc += dt; let n = 0;
   while (acc >= STEP - 0.01 && n < 4) { tick(); acc -= STEP; n++; }
   if (n === 4) acc = 0;
-  if (n) render(t);
+  // Keep simulation and input polling at 60 Hz, but draw at most 30 frames per second.
+  renderAcc += dt;
+  if (renderAcc >= RENDER_STEP) {
+    renderAcc %= RENDER_STEP;
+    render(t);
+  }
 }
 
 // ---------------------------------------------------------------- boot
