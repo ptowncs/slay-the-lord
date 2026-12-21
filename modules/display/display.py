@@ -21,6 +21,8 @@ CHROMIUM_FLAGS = [
     "--disable-session-crashed-bubble",
     "--autoplay-policy=no-user-gesture-required",
     "--disable-dev-shm-usage",
+    # Route Chromium audio to the NS4168 I2S amplifier.
+    "--alsa-output-device=plughw:CARD=sndrpihifiberry,DEV=0",
     "--touch-events=enabled",
     "--password-store=basic",
 ]
