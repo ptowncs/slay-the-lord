@@ -118,3 +118,20 @@ physical wiring matches these BCM assignments before enabling
 The NS4168 I2S setup script is provided separately at
 `modules/audio/configure_i2s.sh`. Its physical speaker output still needs to
 be tested on the assembled device.
+
+
+
+
+
+Running on computer:
+In the project directory, slay-the-lord
+Run 
+python3 -m http.server 8000 --directory game
+
+In browser access: http://localhost:8000/?touch=0
+Keys:
+Up/Down,left,right, 
+A- Z/space, -Yes
+B - esc  - No
+Start - enter
+
