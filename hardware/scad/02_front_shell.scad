@@ -3,8 +3,8 @@ include <00_master_params.scad>
 PRINT_PART = "both"; // Options: "left", "right", "both"
 
 module collar_solid() {
-    at(-COLLAR_OUTER_W/2, -COLLAR_OUTER_W/2, FRONT_WALL_T)
-        box(COLLAR_OUTER_W, COLLAR_OUTER_W, COLLAR_H);
+    at(-COLLAR_OUTER_W/2, -COLLAR_OUTER_W/2, FRONT_WALL_T - 0.1)
+        box(COLLAR_OUTER_W, COLLAR_OUTER_W, COLLAR_H + 0.1);
 }
 
 module collar_cutout() {
@@ -18,17 +18,11 @@ module collar_cutout() {
     }
 }
 
-module m25_side_nut_cutout(slot_angle = 0) {
-    at(0, 0, FRONT_WALL_T) {
-        at(0, 0, 1.5)
-            cylinder(d = M25_CLEAR_D, h = M25_BOSS_H);
-        at(0, 0, M25_BOSS_H - 1.5 - M25_NUT_H)
-            rot(0, 0, slot_angle) {
-                cylinder(d = M25_NUT_HEX_D, h = M25_NUT_H, $fn = 6);
-                at(0, -M25_NUT_FLAT_W / 2, 0)
-                    box(M25_BOSS_OD, M25_NUT_FLAT_W, M25_NUT_H);
-            }
-    }
+module m25_insert_cutout() {
+    at(0, 0, FRONT_WALL_T + M25_BOSS_H - M25_INSERT_DEPTH)
+        cylinder(d = M25_INSERT_D, h = M25_INSERT_DEPTH + 0.1);
+    at(0, 0, FRONT_WALL_T + M25_BOSS_H - M25_GUIDE_H)
+        cylinder(d = M25_GUIDE_D, h = M25_GUIDE_H + 0.1);
 }
 
 module full_front_shell() {
@@ -45,14 +39,14 @@ module full_front_shell() {
             at(ACT_B_X, ACT_B_Y, 0) collar_solid();
             at(ACT_M_X, ACT_M_Y, 0) collar_solid();
 
-            at(L_BOSS1_X, L_BOSS1_Y, FRONT_WALL_T) cylinder(d = M25_BOSS_OD, h = M25_BOSS_H);
-            at(L_BOSS2_X, L_BOSS2_Y, FRONT_WALL_T) cylinder(d = M25_BOSS_OD, h = M25_BOSS_H);
-            at(R_BOSS1_X, R_BOSS1_Y, FRONT_WALL_T) cylinder(d = M25_BOSS_OD, h = M25_BOSS_H);
-            at(R_BOSS2_X, R_BOSS2_Y, FRONT_WALL_T) cylinder(d = M25_BOSS_OD, h = M25_BOSS_H);
+            at(L_BOSS1_X, L_BOSS1_Y, FRONT_WALL_T - 0.1) cylinder(d = M25_BOSS_OD, h = M25_BOSS_H + 0.1);
+            at(L_BOSS2_X, L_BOSS2_Y, FRONT_WALL_T - 0.1) cylinder(d = M25_BOSS_OD, h = M25_BOSS_H + 0.1);
+            at(R_BOSS1_X, R_BOSS1_Y, FRONT_WALL_T - 0.1) cylinder(d = M25_BOSS_OD, h = M25_BOSS_H + 0.1);
+            at(R_BOSS2_X, R_BOSS2_Y, FRONT_WALL_T - 0.1) cylinder(d = M25_BOSS_OD, h = M25_BOSS_H + 0.1);
 
             for (sx = [-1 : 2 : 1], sy = [-1 : 2 : 1]) {
-                at(sx * CORNER_X, sy * CORNER_Y, FRONT_WALL_T)
-                    cylinder(d = 9.0, h = FRONT_D - FRONT_WALL_T);
+                at(sx * CORNER_X, sy * CORNER_Y, FRONT_WALL_T - 0.1)
+                    cylinder(d = M3_POST_OD, h = FRONT_D - FRONT_WALL_T + 0.1);
             }
         }
 
@@ -68,18 +62,17 @@ module full_front_shell() {
             at(ACT_A_X, ACT_A_Y, 0) collar_solid();
             at(ACT_B_X, ACT_B_Y, 0) collar_solid();
             at(ACT_M_X, ACT_M_Y, 0) collar_solid();
-            at(L_BOSS1_X, L_BOSS1_Y, FRONT_WALL_T) cylinder(d = M25_BOSS_OD, h = M25_BOSS_H);
-            at(L_BOSS2_X, L_BOSS2_Y, FRONT_WALL_T) cylinder(d = M25_BOSS_OD, h = M25_BOSS_H);
-            at(R_BOSS1_X, R_BOSS1_Y, FRONT_WALL_T) cylinder(d = M25_BOSS_OD, h = M25_BOSS_H);
-            at(R_BOSS2_X, R_BOSS2_Y, FRONT_WALL_T) cylinder(d = M25_BOSS_OD, h = M25_BOSS_H);
+            at(L_BOSS1_X, L_BOSS1_Y, FRONT_WALL_T - 0.1) cylinder(d = M25_BOSS_OD, h = M25_BOSS_H + 0.1);
+            at(L_BOSS2_X, L_BOSS2_Y, FRONT_WALL_T - 0.1) cylinder(d = M25_BOSS_OD, h = M25_BOSS_H + 0.1);
+            at(R_BOSS1_X, R_BOSS1_Y, FRONT_WALL_T - 0.1) cylinder(d = M25_BOSS_OD, h = M25_BOSS_H + 0.1);
+            at(R_BOSS2_X, R_BOSS2_Y, FRONT_WALL_T - 0.1) cylinder(d = M25_BOSS_OD, h = M25_BOSS_H + 0.1);
             for (sx = [-1 : 2 : 1], sy = [-1 : 2 : 1]) {
-                at(sx * CORNER_X, sy * CORNER_Y, FRONT_WALL_T)
-                    cylinder(d = 9.0, h = FRONT_D - FRONT_WALL_T);
+                at(sx * CORNER_X, sy * CORNER_Y, FRONT_WALL_T - 0.1)
+                    cylinder(d = M3_POST_OD, h = FRONT_D - FRONT_WALL_T + 0.1);
             }
         }
 
-        // Engraved "PI GAME" Logo on Top Front Bezel (Z = 0..0.6mm, Y = +36.8mm)
-        // Mirrored in X so it reads right-side-up when viewing the front face!
+        // Engraved "PI GAME" Logo on Top Front Bezel
         at(0, 36.8, -0.1)
             mirror([1, 0, 0])
                 linear_extrude(height = 0.7)
@@ -104,22 +97,16 @@ module full_front_shell() {
         at(ACT_B_X, ACT_B_Y, 0) collar_cutout();
         at(ACT_M_X, ACT_M_Y, 0) collar_cutout();
 
-        at(L_BOSS1_X, L_BOSS1_Y, 0) m25_side_nut_cutout(45);
-        at(L_BOSS2_X, L_BOSS2_Y, 0) m25_side_nut_cutout(45);
-        at(R_BOSS1_X, R_BOSS1_Y, 0) m25_side_nut_cutout(90);
-        at(R_BOSS2_X, R_BOSS2_Y, 0) m25_side_nut_cutout(0);
+        at(L_BOSS1_X, L_BOSS1_Y, 0) m25_insert_cutout();
+        at(L_BOSS2_X, L_BOSS2_Y, 0) m25_insert_cutout();
+        at(R_BOSS1_X, R_BOSS1_Y, 0) m25_insert_cutout();
+        at(R_BOSS2_X, R_BOSS2_Y, 0) m25_insert_cutout();
 
         for (sx = [-1 : 2 : 1], sy = [-1 : 2 : 1]) {
-            at(sx * CORNER_X, sy * CORNER_Y, FRONT_WALL_T) {
-                post_h = FRONT_D - FRONT_WALL_T;
-                slot_ang = (sx > 0) ? 180 : 0;
-                at(0, 0, 2.0) cylinder(d = M3_CLEAR_D, h = post_h);
-                at(0, 0, post_h - 1.8 - M3_NUT_H)
-                    rot(0, 0, slot_ang) {
-                        cylinder(d = M3_NUT_HEX_D, h = M3_NUT_H, $fn = 6);
-                        at(0, -M3_NUT_FLAT_W / 2, 0) box(9.0, M3_NUT_FLAT_W, M3_NUT_H);
-                    }
-            }
+            at(sx * CORNER_X, sy * CORNER_Y, FRONT_D - M3_INSERT_DEPTH)
+                cylinder(d = M3_INSERT_D, h = M3_INSERT_DEPTH + 0.1);
+            at(sx * CORNER_X, sy * CORNER_Y, FRONT_D - M3_GUIDE_H)
+                cylinder(d = M3_GUIDE_D, h = M3_GUIDE_H + 0.1);
         }
 
         for (gy = [23.0 : 3.5 : 33.5]) {
@@ -132,9 +119,9 @@ module full_front_shell() {
     }
 
     for (sx = [-1 : 2 : 1]) {
-        at(sx * 30.0, -SCR_PCB_H/2, FRONT_WALL_T) {
-            at(-4.0, -0.2, 0)   box(8.0, 0.4, 5.5);
-            at(-4.0, -0.2, 4.0) box(8.0, 1.9, 1.5);
+        at(sx * 30.0, -SCR_PCB_H/2, FRONT_WALL_T - 0.1) {
+            at(-4.0, -0.2, 0)   box(8.0, 0.4, 5.6);
+            at(-4.0, -0.2, 4.1) box(8.0, 1.9, 1.5);
         }
     }
 }
@@ -147,12 +134,14 @@ module front_left_half() {
                 box(SHELL_W/2 + 1, SHELL_H + 2, FRONT_D + 2);
         }
         for (sy = [-1 : 2 : 1]) {
-            at(0, sy * WALL_MID_Y, FRONT_D / 2)
+            // 2x Perimeter Wall Pegs centered in 2.5mm wall (Y = ±39.75mm)
+            at(-0.2, sy * WALL_MID_Y, FRONT_D / 2)
                 rot(0, 90, 0)
-                    cylinder(d1 = SPLIT_PIN_D, d2 = SPLIT_PIN_D - 0.25, h = SPLIT_PIN_L);
-            at(0, sy * 36.0, FRONT_WALL_T / 2)
+                    cylinder(d1 = 1.75, d2 = 1.35, h = WALL_PIN_L + 0.2);
+            // 2x Front Bezel Pegs (Y = ±36.0mm, Z = 1.25mm)
+            at(-0.2, sy * 36.0, FRONT_WALL_T / 2)
                 rot(0, 90, 0)
-                    cylinder(d1 = 1.15, d2 = 0.95, h = SPLIT_PIN_L);
+                    cylinder(d1 = FACE_PIN_D1, d2 = FACE_PIN_D2, h = FACE_PIN_L + 0.2);
         }
     }
 }
@@ -167,10 +156,10 @@ module front_right_half() {
         for (sy = [-1 : 2 : 1]) {
             at(-0.1, sy * WALL_MID_Y, FRONT_D / 2)
                 rot(0, 90, 0)
-                    cylinder(d = SPLIT_SOCKET_D, h = SPLIT_PIN_L + 0.4);
+                    cylinder(d = 2.05, h = WALL_PIN_L + 0.5);
             at(-0.1, sy * 36.0, FRONT_WALL_T / 2)
                 rot(0, 90, 0)
-                    cylinder(d = 1.35, h = SPLIT_PIN_L + 0.4);
+                    cylinder(d = FACE_SOCKET_D, h = FACE_PIN_L + 0.5);
         }
     }
 }

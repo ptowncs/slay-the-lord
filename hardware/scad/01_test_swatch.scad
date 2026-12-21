@@ -1,7 +1,7 @@
 include <00_master_params.scad>
 
 module main_calibration_swatch() {
-    base_w = 38.0;
+    base_w = 40.0;
     base_h = 34.0;
     base_t = FRONT_WALL_T;
 
@@ -16,7 +16,7 @@ module main_calibration_swatch() {
                     box(COLLAR_OUTER_W, COLLAR_OUTER_W, COLLAR_H);
 
             at(30.0, 24.5, base_t) cylinder(d = M25_BOSS_OD, h = M25_BOSS_H);
-            at(30.0,  9.5, base_t) cylinder(d = 9.0, h = 9.5);
+            at(30.0,  9.5, base_t) cylinder(d = M3_POST_OD, h = 9.5);
         }
 
         at(12.0, 17.0, -0.1) cylinder(d = KEYCAP_HOLE_D, h = base_t + 0.2);
@@ -29,17 +29,17 @@ module main_calibration_swatch() {
                 box(PIN_SLOT_W, COLLAR_OUTER_W + 0.4, COLLAR_H + 0.2);
         }
 
-        at(30.0, 24.5, base_t + 1.5) cylinder(d = M25_CLEAR_D, h = M25_BOSS_H);
-        at(30.0, 24.5, base_t + M25_BOSS_H - 1.5 - M25_NUT_H) {
-            cylinder(d = M25_NUT_HEX_D, h = M25_NUT_H, $fn = 6);
-            at(0, -M25_NUT_FLAT_W / 2, 0) box(10.0, M25_NUT_FLAT_W, M25_NUT_H);
-        }
+        // M2.5 Stepped Heat-Set Insert Bore (1.2mm alignment cup + 4.8mm grip bore)
+        at(30.0, 24.5, base_t + M25_BOSS_H - M25_INSERT_DEPTH)
+            cylinder(d = M25_INSERT_D, h = M25_INSERT_DEPTH + 0.1);
+        at(30.0, 24.5, base_t + M25_BOSS_H - M25_GUIDE_H)
+            cylinder(d = M25_GUIDE_D, h = M25_GUIDE_H + 0.1);
 
-        at(30.0, 9.5, base_t + 2.0) cylinder(d = M3_CLEAR_D, h = 9.5);
-        at(30.0, 9.5, base_t + 9.5 - 1.8 - M3_NUT_H) {
-            cylinder(d = M3_NUT_HEX_D, h = M3_NUT_H, $fn = 6);
-            at(0, -M3_NUT_FLAT_W / 2, 0) box(10.0, M3_NUT_FLAT_W, M3_NUT_H);
-        }
+        // M3 Stepped Heat-Set Insert Bore (1.2mm alignment cup + 5.3mm grip bore)
+        at(30.0, 9.5, base_t + 9.5 - M3_INSERT_DEPTH)
+            cylinder(d = M3_INSERT_D, h = M3_INSERT_DEPTH + 0.1);
+        at(30.0, 9.5, base_t + 9.5 - M3_GUIDE_H)
+            cylinder(d = M3_GUIDE_D, h = M3_GUIDE_H + 0.1);
     }
 }
 
@@ -65,14 +65,14 @@ module split_seam_test() {
         box(12.0, 12.0, 6.0);
         at(12.0, 6.0, 3.0)
             rot(0, 90, 0)
-                cylinder(d1 = SPLIT_PIN_D, d2 = SPLIT_PIN_D - 0.25, h = SPLIT_PIN_L);
+                cylinder(d1 = WALL_PIN_D1, d2 = WALL_PIN_D2, h = WALL_PIN_L);
     }
-    at(18.0, 0, 0) {
+    at(20.0, 0, 0) {
         difference() {
             box(12.0, 12.0, 6.0);
             at(-0.1, 6.0, 3.0)
                 rot(0, 90, 0)
-                    cylinder(d = SPLIT_SOCKET_D, h = SPLIT_PIN_L + 0.4);
+                    cylinder(d = WALL_SOCKET_D, h = WALL_PIN_L + 0.5);
         }
     }
 }
