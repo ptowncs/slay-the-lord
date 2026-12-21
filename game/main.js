@@ -118,14 +118,21 @@ async function say(text) {
   TB.page = TB.pages.length - 1;
 }
 async function choose(opts, extra = {}) {
+  window.__SCENE_STEP_DIAG__ = "choose-enter";
   TB.options = opts; TB.ocur = 0; TB.preview = extra.preview || null;
   await nextFrame();
   while (true) {
+    window.__SCENE_STEP_DIAG__ = "choose-wait " + [...Game.keys].join("+");
     TB.ocur = listMove(TB.ocur, Game.keys, opts.length);
-    if (Game.keys.has("a")) { Sound.fx("select"); break; }
+    if (Game.keys.has("a")) {
+      window.__SCENE_STEP_DIAG__ = "choose-A-pressed";
+      Sound.fx("select"); break;
+    }
     await nextFrame();
   }
-  const i = TB.ocur; TB.options = null; TB.preview = null; return i;
+  const i = TB.ocur;
+  window.__SCENE_STEP_DIAG__ = "choose-return-" + i;
+  TB.options = null; TB.preview = null; return i;
 }
 async function fadeOut(n = 16) { for (let i = 1; i <= n; i++) { Game.fade = i / n; await nextFrame(); } }
 async function fadeIn(n = 16) { for (let i = n - 1; i >= 0; i--) { Game.fade = i / n; await nextFrame(); } }
@@ -436,6 +443,7 @@ async function nameEntry(start) {
   return name;
 }
 async function customizeScene(intro = "VOSS: Before you ship out, the clerk needs your record. Make it count. Hamon's people will learn that face.") {
+  window.__SCENE_STEP_DIAG__ = "custom-enter";
   Game.scene = "custom"; Sound.play("camp");
   const look = { ...DEFAULT_LOOK, ...Game.player.look }; let name = Game.player.name;
   const keys = CHAR_KEYS, opts = ["NAME", ...keys.map(k => k.toUpperCase()), "CONFIRM"], last = opts.length - 1;
@@ -464,11 +472,17 @@ async function customizeScene(intro = "VOSS: Before you ship out, the clerk need
   };
   Game.drawOverride = (c, t) => { draw(c, t); drawWorldTextBox(c, t); }; Game.fade = 0;
   for (let i = 30; i >= 0; i--) { Game.fade = i / 30; spin++; await nextFrame(); }
-  if (intro) { await say(intro); }
+  if (intro) {
+    window.__SCENE_STEP_DIAG__ = "custom-intro-start";
+    await say(intro);
+    window.__SCENE_STEP_DIAG__ = "custom-intro-done";
+  }
   TB.close();
+  window.__SCENE_STEP_DIAG__ = "custom-menu-enter";
   while (true) {
     spin++;
     const k = Game.keys;
+    window.__SCENE_STEP_DIAG__ = "custom-menu cur=" + cur + " keys=" + [...k].join("+");
     if (k.has("up")) { cur = (cur + last) % (last + 1); Sound.fx("blip"); }
     if (k.has("down")) { cur = (cur + 1) % (last + 1); Sound.fx("blip"); }
     if (cur > 0 && cur < last && (k.has("left") || k.has("right"))) {
@@ -480,8 +494,12 @@ async function customizeScene(intro = "VOSS: Before you ship out, the clerk need
       if (cur === 0) { Sound.fx("select"); name = await nameEntry(name); Game.drawOverride = (c, t) => { draw(c, t); drawWorldTextBox(c, t); }; }
       else if (cur === last) {
         Sound.fx("select");
+        window.__SCENE_STEP_DIAG__ = "confirm-say-start";
         await say(`${name}. Glaive, Allied Front irregulars. Is this record correct?`);
+        window.__SCENE_STEP_DIAG__ = "confirm-say-done";
+        window.__SCENE_STEP_DIAG__ = "confirm-choose-start";
         const yes = await choose(["YES", "NO"]); TB.close();
+        window.__SCENE_STEP_DIAG__ = "confirm-choice-" + yes;
         if (yes === 0) break;
       } else { cur = last; Sound.fx("blip"); }
     }
@@ -577,7 +595,8 @@ function drawInputDiagnostics(c) {
   const gameKeys = window.__GAME_KEYS_DIAG__ || "none";
   const sayState = window.__SAY_DIAG__ || "not in say()";
   const sayKey = window.__SAY_LAST_KEY__ || "none";
-  const boxHeight = Game.lastTickError ? 60 : 51;
+  const stepState = window.__SCENE_STEP_DIAG__ || "not set";
+  const boxHeight = Game.lastTickError ? 70 : 61;
   c.save();
   c.globalAlpha = 0.92;
   c.fillStyle = "#080810";
@@ -594,10 +613,11 @@ function drawInputDiagnostics(c) {
   c.fillText(`KEYS ${gameKeys}`.slice(0, 38), 6, 23);
   c.fillText(`SAY ${sayState}`.slice(0, 38), 6, 32);
   c.fillText(`SAYKEY ${sayKey}`.slice(0, 38), 6, 41);
+  c.fillText(`STEP ${stepState}`.slice(0, 38), 6, 50);
   if (Game.lastTickError) {
     c.fillStyle = "#ff8080";
     const message = String(Game.lastTickError).split("\\n")[0].slice(0, 38);
-    c.fillText(`ERR ${message}`, 6, 50);
+    c.fillText(`ERR ${message}`, 6, 59);
   }
   c.restore();
 }
