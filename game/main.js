@@ -97,13 +97,17 @@ async function say(text) {
   const vk = typeof VOICED !== "undefined" && voiceKey(text);
   if (vk && VOICED.has(vk)) Sound.speak("d_" + vk); else Sound.hush();
   TB.set(text);
+  window.__SAY_LAST_KEY__ = "none";
+  window.__SAY_DIAG__ = "say-start";
   for (TB.page = 0; TB.page < TB.pages.length; TB.page++) {
     TB.chars = 0; TB.waiting = true;
     const total = TB.pages[TB.page].join("").length;
     await nextFrame();
     while (true) {
       if (TB.chars < total) { TB.chars = Math.min(total, TB.chars + (Game.held.has("a") || Game.held.has("b") ? 3.4 : [0.9, 1.4, 2.6][Game.opts.text])); if (Game.ticks % 3 === 0 && !Sound.speaking) Sound.fx("blip"); }
+      window.__SAY_DIAG__ = `p${TB.page + 1}/${TB.pages.length} ${Math.floor(TB.chars)}/${total} wait:${TB.waiting ? 1 : 0}`;
       if (Game.keys.has("a") || Game.keys.has("b")) {
+        window.__SAY_LAST_KEY__ = `tick:${Game.ticks} ${[...Game.keys].join("+")} ${Math.floor(TB.chars)}/${total}`;
         if (TB.chars < total) TB.chars = total;
         else break;
       }
@@ -549,6 +553,7 @@ function tick() {
   try {
     Input.poll();                                    // a pad reports levels, not events, so its edges are found here
     Game.keys = Input.take(); Game.held = Input.down; Game.tap = tapNext; tapNext = null; Game.ticks++;
+    if (Game.keys.size) window.__GAME_KEYS_DIAG__ = `tick:${Game.ticks} ${[...Game.keys].join("+")}`;
     if (Game.scene === "world" || Game.scene === "battle") Game.playtime += 1 / 60;
     if (Game.scene === "world" && World.map) World.update();
     else if (Game.scene === "battle" && Battle.active && Battle.mode !== "script") Battle.update();
@@ -569,23 +574,30 @@ const SHOW_INPUT_DIAGNOSTICS = new URLSearchParams(location.search).get("pi") ==
 function drawInputDiagnostics(c) {
   if (!SHOW_INPUT_DIAGNOSTICS) return;
   const input = window.__INPUT_DIAG__ || {};
+  const gameKeys = window.__GAME_KEYS_DIAG__ || "none";
+  const sayState = window.__SAY_DIAG__ || "not in say()";
+  const sayKey = window.__SAY_LAST_KEY__ || "none";
+  const boxHeight = Game.lastTickError ? 60 : 51;
   c.save();
   c.globalAlpha = 0.92;
   c.fillStyle = "#080810";
-  c.fillRect(2, 2, 150, Game.lastTickError ? 32 : 25);
+  c.fillRect(2, 2, 236, boxHeight);
   c.strokeStyle = Game.lastTickError ? "#ff6060" : "#8a8060";
-  c.strokeRect(2.5, 2.5, 149, Game.lastTickError ? 31 : 24);
+  c.strokeRect(2.5, 2.5, 235, boxHeight - 1);
   c.font = "7px monospace";
   c.textBaseline = "top";
   c.fillStyle = "#f0d080";
   c.fillText(`TICK ${Game.ticks}  ${Game.scene}  W:${waiters.length}`, 6, 5);
   c.fillStyle = "#c8d8c0";
   const last = input.button ? `${input.source || "?"}:${input.button}` : "none";
-  c.fillText(`INPUT ${last}`, 6, 14);
+  c.fillText(`INPUT ${last}`.slice(0, 38), 6, 14);
+  c.fillText(`KEYS ${gameKeys}`.slice(0, 38), 6, 23);
+  c.fillText(`SAY ${sayState}`.slice(0, 38), 6, 32);
+  c.fillText(`SAYKEY ${sayKey}`.slice(0, 38), 6, 41);
   if (Game.lastTickError) {
     c.fillStyle = "#ff8080";
     const message = String(Game.lastTickError).split("\\n")[0].slice(0, 38);
-    c.fillText(`ERR ${message}`, 6, 23);
+    c.fillText(`ERR ${message}`, 6, 50);
   }
   c.restore();
 }
