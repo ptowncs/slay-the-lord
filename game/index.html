@@ -37,7 +37,6 @@ canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edge
 #t-a { right: calc(18px + env(safe-area-inset-right, 0px)); bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
 #t-b { right: calc(84px + env(safe-area-inset-right, 0px)); bottom: calc(52px + env(safe-area-inset-bottom, 0px)); }
 #t-start { right: calc(18px + env(safe-area-inset-right, 0px)); top: calc(14px + env(safe-area-inset-top, 0px)); width: 76px; height: 30px; border-radius: 15px; font-size: 11px; letter-spacing: .08em; }
-#t-select { right: calc(100px + env(safe-area-inset-right, 0px)); top: calc(14px + env(safe-area-inset-top, 0px)); width: 56px; height: 30px; border-radius: 15px; font-size: 11px; letter-spacing: .08em; }
 #startup-error {
   position: fixed; z-index: 9999; inset: 12px; padding: 18px; overflow: auto;
   border: 2px solid #e07070; border-radius: 10px; background: #18090d;
@@ -47,6 +46,7 @@ canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edge
 </style>
 
 <canvas id="screen" width="240" height="160" aria-label="Pokemon? Slay the Lord game screen"></canvas>
+<!-- Seven-button handheld layout: D-pad + A, B and Start. Select remains an optional keyboard/gamepad shortcut. -->
 <div class="touch" id="touch" hidden>
   <button class="d" id="t-up" data-key="up" aria-label="Up">▲</button>
   <button class="d" id="t-left" data-key="left" aria-label="Left">◀</button>
@@ -55,7 +55,6 @@ canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edge
   <button id="t-b" data-key="b" aria-label="B">B</button>
   <button id="t-a" data-key="a" aria-label="A">A</button>
   <button id="t-start" data-key="start" aria-label="Start">START</button>
-  <button id="t-select" data-key="select" aria-label="Select">SEL</button>
 </div>
 
 <!-- Pi kiosk diagnostics are enabled only when the launcher adds ?pi=1. -->

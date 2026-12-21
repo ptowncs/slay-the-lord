@@ -1,7 +1,6 @@
-// The game is played with eight buttons. Nothing below the surface of this file knows what a key is:
-// the rest of the game only ever asks whether UP or A is down, and a keyboard, a gamepad and the
-// on-screen pad are three ways of saying the same thing. A console wired to its own buttons is a
-// fourth, and needs no code — only a binding.
+// The game exposes eight logical actions. The seven-button handheld uses the D-pad plus A, B and START.
+// SELECT remains an optional keyboard/gamepad shortcut; the map is also reachable through START > MAP.
+// The rest of the game only asks whether an action such as UP or A is down, regardless of its input source.
 
 const BUTTONS = ["up", "down", "left", "right", "a", "b", "start", "select"];
 const BUTTON_NAME = { up: "UP", down: "DOWN", left: "LEFT", right: "RIGHT", a: "A", b: "B", start: "START", select: "SELECT" };
