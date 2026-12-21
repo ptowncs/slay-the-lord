@@ -102,7 +102,10 @@ async function say(text) {
     await nextFrame();
     while (true) {
       if (TB.chars < total) { TB.chars = Math.min(total, TB.chars + (Game.held.has("a") || Game.held.has("b") ? 3.4 : [0.9, 1.4, 2.6][Game.opts.text])); if (Game.ticks % 3 === 0 && !Sound.speaking) Sound.fx("blip"); }
-      if ((Game.keys.has("a") || Game.keys.has("b")) && TB.chars >= total) break;
+      if (Game.keys.has("a") || Game.keys.has("b")) {
+        if (TB.chars < total) TB.chars = total;
+        else break;
+      }
       await nextFrame();
     }
     TB.waiting = false;
@@ -314,9 +317,9 @@ async function introScene() {
       lines.forEach((l, i) => drawText(ctx, l, 120 - textWidth(l) / 2, y0 + i * 12, "#e8e0d0", "#201010"));
       ctx.globalAlpha = 1;
     }
-    if (!skip) drawText(ctx, "B: SKIP", 196, 3, "#806860", null);
+    if (!skip) drawText(ctx, "A/B/START: SKIP", 164, 3, "#806860", null);
   };
-  const tick = () => { sceneT += 1 / 60; if (Game.keys.has("b") || Game.keys.has("start")) skip = true; };
+  const tick = () => { sceneT += 1 / 60; if (Game.keys.has("a") || Game.keys.has("b") || Game.keys.has("start")) skip = true; };
   for (let s = 0; s < INTRO_SCENES.length && !skip; s++) {
     scene = INTRO_SCENES[s]; sceneT = 0; line = scene.line; textA = 0;
     const last = s === INTRO_SCENES.length - 1;
