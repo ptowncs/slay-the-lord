@@ -5,7 +5,6 @@ ctx.imageSmoothingEnabled = false;
 
 const Game = {
   scene: "title", keys: new Set(), held: new Set(), ticks: 0, fade: 0, muted: false,
-  lastTickError: null, tickErrorCount: 0,
   party: [], vault: [], bag: { kit: 3, rig: 0 }, flags: {}, mapId: "camp", checkpoint: { map: "camp", x: 6, y: 12 },
   banner: null, drawOverride: null, wipe: 0,
   player: { name: "KAI", look: { skin: 0, hair: 0, cloak: 0, armor: 0 } },
@@ -97,22 +96,17 @@ async function say(text) {
   const vk = typeof VOICED !== "undefined" && voiceKey(text);
   if (vk && VOICED.has(vk)) Sound.speak("d_" + vk); else Sound.hush();
   TB.set(text);
-  window.__SAY_LAST_KEY__ = "none";
-  window.__SAY_DIAG__ = "say-start";
   for (TB.page = 0; TB.page < TB.pages.length; TB.page++) {
     TB.chars = 0; TB.waiting = true;
     const total = TB.pages[TB.page].join("").length;
     let keys = await nextFrame();
     while (true) {
       if (keys.has("start")) {
-        window.__SAY_LAST_KEY__ = `tick:${Game.ticks} start-skip`;
         TB.waiting = false;
         return;
       }
       if (TB.chars < total) { TB.chars = Math.min(total, TB.chars + (Game.held.has("a") || Game.held.has("b") ? 3.4 : [0.9, 1.4, 2.6][Game.opts.text])); if (Game.ticks % 3 === 0 && !Sound.speaking) Sound.fx("blip"); }
-      window.__SAY_DIAG__ = `p${TB.page + 1}/${TB.pages.length} ${Math.floor(TB.chars)}/${total} wait:${TB.waiting ? 1 : 0}`;
       if (keys.has("a") || keys.has("b")) {
-        window.__SAY_LAST_KEY__ = `tick:${Game.ticks} ${[...keys].join("+")} ${Math.floor(TB.chars)}/${total}`;
         if (TB.chars < total) TB.chars = total;
         else break;
       }
@@ -123,20 +117,16 @@ async function say(text) {
   TB.page = TB.pages.length - 1;
 }
 async function choose(opts, extra = {}) {
-  window.__SCENE_STEP_DIAG__ = "choose-enter";
   TB.options = opts; TB.ocur = 0; TB.preview = extra.preview || null;
   let keys = await nextFrame();
   while (true) {
-    window.__SCENE_STEP_DIAG__ = "choose-wait " + [...keys].join("+");
     TB.ocur = listMove(TB.ocur, keys, opts.length);
     if (keys.has("a")) {
-      window.__SCENE_STEP_DIAG__ = "choose-A-pressed";
       Sound.fx("select"); break;
     }
     keys = await nextFrame();
   }
   const i = TB.ocur;
-  window.__SCENE_STEP_DIAG__ = "choose-return-" + i;
   TB.options = null; TB.preview = null; return i;
 }
 async function fadeOut(n = 16) { for (let i = 1; i <= n; i++) { Game.fade = i / n; await nextFrame(); } }
@@ -448,7 +438,6 @@ async function nameEntry(start) {
   return name;
 }
 async function customizeScene(intro = "VOSS: Before you ship out, the clerk needs your record. Make it count. Hamon's people will learn that face.") {
-  window.__SCENE_STEP_DIAG__ = "custom-enter";
   Game.scene = "custom"; Sound.play("camp");
   const look = { ...DEFAULT_LOOK, ...Game.player.look }; let name = Game.player.name;
   const keys = CHAR_KEYS, opts = ["NAME", ...keys.map(k => k.toUpperCase()), "CONFIRM"], last = opts.length - 1;
@@ -478,17 +467,13 @@ async function customizeScene(intro = "VOSS: Before you ship out, the clerk need
   Game.drawOverride = (c, t) => { draw(c, t); drawWorldTextBox(c, t); }; Game.fade = 0;
   for (let i = 30; i >= 0; i--) { Game.fade = i / 30; spin++; await nextFrame(); }
   if (intro) {
-    window.__SCENE_STEP_DIAG__ = "custom-intro-start";
     await say(intro);
-    window.__SCENE_STEP_DIAG__ = "custom-intro-done";
   }
   TB.close();
-  window.__SCENE_STEP_DIAG__ = "custom-menu-enter";
   let menuKeys = await nextFrame();
   while (true) {
     spin++;
     const k = menuKeys;
-    window.__SCENE_STEP_DIAG__ = "custom-menu cur=" + cur + " keys=" + [...k].join("+");
     if (k.has("up")) { cur = (cur + last) % (last + 1); Sound.fx("blip"); }
     if (k.has("down")) { cur = (cur + 1) % (last + 1); Sound.fx("blip"); }
     if (cur > 0 && cur < last && (k.has("left") || k.has("right"))) {
@@ -500,12 +485,8 @@ async function customizeScene(intro = "VOSS: Before you ship out, the clerk need
       if (cur === 0) { Sound.fx("select"); name = await nameEntry(name); Game.drawOverride = (c, t) => { draw(c, t); drawWorldTextBox(c, t); }; }
       else if (cur === last) {
         Sound.fx("select");
-        window.__SCENE_STEP_DIAG__ = "confirm-say-start";
         await say(`${name}. Glaive, Allied Front irregulars. Is this record correct?`);
-        window.__SCENE_STEP_DIAG__ = "confirm-say-done";
-        window.__SCENE_STEP_DIAG__ = "confirm-choose-start";
         const yes = await choose(["YES", "NO"]); TB.close();
-        window.__SCENE_STEP_DIAG__ = "confirm-choice-" + yes;
         if (yes === 0) break;
       } else { cur = last; Sound.fx("blip"); }
     }
@@ -577,55 +558,19 @@ function tick() {
   try {
     Input.poll();                                    // a pad reports levels, not events, so its edges are found here
     Game.keys = Input.take(); Game.held = Input.down; Game.tap = tapNext; tapNext = null; Game.ticks++;
-    if (Game.keys.size) window.__GAME_KEYS_DIAG__ = `tick:${Game.ticks} ${[...Game.keys].join("+")}`;
     if (Game.scene === "world" || Game.scene === "battle") Game.playtime += 1 / 60;
     if (Game.scene === "world" && World.map) World.update();
     else if (Game.scene === "battle" && Battle.active && Battle.mode !== "script") Battle.update();
-    Game.lastTickError = null;
   } catch (err) {
-    Game.lastTickError = String(err && (err.stack || err.message) || err);
-    Game.tickErrorCount++;
-    if (Game.tickErrorCount === 1) console.error("Game tick error; continuing so scripts do not freeze:", err);
+    if (!tick.warned) {
+      tick.warned = true;
+      console.error("Game tick error; continuing:", err);
+    }
   } finally {
     // If an update throws, the old code removed these waiters but never woke them.
     // That permanently suspended say(), choose(), and other scene scripts.
     ws.forEach(r => r(new Set(Game.keys)));
   }
-}
-// Small kiosk diagnostic: visible on the Pi without opening DevTools.
-const SHOW_INPUT_DIAGNOSTICS = new URLSearchParams(location.search).get("pi") === "1" ||
-  new URLSearchParams(location.search).get("debug") === "1";
-function drawInputDiagnostics(c) {
-  if (!SHOW_INPUT_DIAGNOSTICS) return;
-  const input = window.__INPUT_DIAG__ || {};
-  const gameKeys = window.__GAME_KEYS_DIAG__ || "none";
-  const sayState = window.__SAY_DIAG__ || "not in say()";
-  const sayKey = window.__SAY_LAST_KEY__ || "none";
-  const stepState = window.__SCENE_STEP_DIAG__ || "not set";
-  const boxHeight = Game.lastTickError ? 70 : 61;
-  c.save();
-  c.globalAlpha = 0.92;
-  c.fillStyle = "#080810";
-  c.fillRect(2, 2, 236, boxHeight);
-  c.strokeStyle = Game.lastTickError ? "#ff6060" : "#8a8060";
-  c.strokeRect(2.5, 2.5, 235, boxHeight - 1);
-  c.font = "7px monospace";
-  c.textBaseline = "top";
-  c.fillStyle = "#f0d080";
-  c.fillText(`TICK ${Game.ticks}  ${Game.scene}  W:${waiters.length}`, 6, 5);
-  c.fillStyle = "#c8d8c0";
-  const last = input.button ? `${input.source || "?"}:${input.button}` : "none";
-  c.fillText(`INPUT ${last}`.slice(0, 38), 6, 14);
-  c.fillText(`KEYS ${gameKeys}`.slice(0, 38), 6, 23);
-  c.fillText(`SAY ${sayState}`.slice(0, 38), 6, 32);
-  c.fillText(`SAYKEY ${sayKey}`.slice(0, 38), 6, 41);
-  c.fillText(`STEP ${stepState}`.slice(0, 38), 6, 50);
-  if (Game.lastTickError) {
-    c.fillStyle = "#ff8080";
-    const message = String(Game.lastTickError).split("\\n")[0].slice(0, 38);
-    c.fillText(`ERR ${message}`, 6, 59);
-  }
-  c.restore();
 }
 function render(t) {
   ctx.imageSmoothingEnabled = false;
@@ -647,7 +592,6 @@ function render(t) {
   if (Game.wipe === -1) { R(ctx, "#f8f8f8", 0, 0, W, H); }
   else if (Game.wipe > 0) { for (let y = 0; y < H; y += 16) { const w = Math.round(W * Game.wipe); R(ctx, "#000", (y / 16) % 2 ? W - w : 0, y, w, 16); } }
   if (Game.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${Game.fade})`; ctx.fillRect(0, 0, W, H); }
-  drawInputDiagnostics(ctx);
   } catch (err) { if (!render.warned) { render.warned = true; console.error(err); } }
 }
 function frame(t) {

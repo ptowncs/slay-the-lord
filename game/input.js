@@ -61,7 +61,6 @@ const Input = {
   press(b, source = "other") {
     if (!b) return;
     this.edge.add(b); this.down.add(b); Sound.init();
-    window.__INPUT_DIAG__ = { button: BUTTON_NAME[b] || b, source };
   },
   release(b) { if (b) this.down.delete(b); },
 
