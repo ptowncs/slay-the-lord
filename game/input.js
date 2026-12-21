@@ -175,6 +175,16 @@ document.querySelectorAll("[data-key]").forEach(el => {
   el.addEventListener("pointerup", up);
   el.addEventListener("pointercancel", up);
   el.addEventListener("lostpointercapture", up);
+
+  // Some kiosk touchscreen/browser combinations visually activate a button
+  // but fail to deliver its pointer sequence consistently. A click is the
+  // browser's completed-activation fallback; record a one-step press so the
+  // game's next tick can consume it even though the pointer is already up.
+  el.addEventListener("click", () => {
+    const button = el.dataset.key;
+    Input.press(button);
+    Input.release(button);
+  });
 });
 
 // ---------------------------------------------------------------- tapping the screen counts as A
